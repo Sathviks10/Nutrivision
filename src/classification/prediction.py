@@ -1,5 +1,6 @@
+import os
+
 import torch
-from torchvision.transforms import transforms
 from PIL import Image
 from src.classification.model import get_model
 import numpy as np
@@ -9,29 +10,32 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 CONFIDENCE_THRESHOLD = 0.65
 
-CLASSES = ["Besan_cheela", "Biryani", "Chapathi", "Chole_bature", "Dahl","Dhokla","Dosa", "Gulab_jamun", "Idli", "Jalebi","Pakoda","Pav_bhaji","Poha","Rolls","Samosa","Vada_pav"] #List of classes
+CLASSES = ["Besan_cheela", "Biryani", "Chapathi", "Chole_bature", "Dahl","Dhokla","Dosa", "Gulab_jamun", "Idli", "Jalebi","Pakoda","Pav_bhaji","Poha","Rolls","Samosa","Vada_pav"] # List of classes
+
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+MODEL_PATH = os.path.join(BASE_DIR, "dish_classifier.pth")
 
 model = get_model(num_classes=len(CLASSES))  # Get model
-model.load_state_dict(torch.load("dish_classifier.pth"))  # Load model
+model.load_state_dict(torch.load(MODEL_PATH, map_location=DEVICE))  # Load model
 model.to(DEVICE)  # Move model to device
 model.eval()  # Set model to evaluation mode
 
-transform = transforms.Compose([
-    transforms.Resize((224, 224)), #Resize image
-    transforms.ToTensor(), #Convert image to tensor
-    transforms.Normalize(
-        mean=[0.485, 0.456, 0.406],
-        std=[0.229, 0.224, 0.225]
-    ) #Normalize image
-])
+mean_tensor = torch.tensor([0.485, 0.456, 0.406], dtype=torch.float32).view(3, 1, 1)
+std_tensor = torch.tensor([0.229, 0.224, 0.225], dtype=torch.float32).view(3, 1, 1)
+
+def transform_image(image):
+    image = image.resize((224, 224))
+    array = np.array(image, dtype=np.float32) / 255.0
+    tensor = torch.from_numpy(array.transpose((2, 0, 1)))
+    return (tensor - mean_tensor) / std_tensor
 
 def predict(image_path):
-    image = Image.open(image_path).convert("RGB") # Open image
-    image = transform(image).unsqueeze(0).to(DEVICE) # Transform image
+    image = Image.open(image_path).convert("RGB")  # Open image
+    image = transform_image(image).unsqueeze(0).to(DEVICE)  # Transform image
 
     with torch.no_grad():
-        outputs = model(image) # Forward pass
-        probs = torch.softmax(outputs, dim=1) # Compute probabilities
+        outputs = model(image)  # Forward pass
+        probs = torch.softmax(outputs, dim=1)  # Compute probabilities
 
     top3_probs, top3_indices = torch.topk(probs, k=3, dim=1) # Get top 3 predictions
 

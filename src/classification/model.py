@@ -1,10 +1,25 @@
 import torch
 import torch.nn as nn
-from torchvision import models
+
+try:
+    from torchvision import models
+except ImportError:
+    class _TorchHubModels:
+        @staticmethod
+        def resnet18(pretrained=True):
+            try:
+                return torch.hub.load('pytorch/vision', 'resnet18', pretrained=pretrained)
+            except Exception as exc:
+                raise ImportError(
+                    'torchvision is not installed and torch.hub fallback failed. '
+                    'Install torchvision or enable internet access for torch.hub.'
+                ) from exc
+    models = _TorchHubModels()
+
 
 def get_model(num_classes):
 
-    model = models.resnet18(pretrained = True) #imports pretrained ResNet18 model
+    model = models.resnet18(pretrained=True) #imports pretrained ResNet18 model
 
     for param in model.parameters():
         param.requires_grad = False #Freeze model parameters

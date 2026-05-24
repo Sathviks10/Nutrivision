@@ -1,3 +1,10 @@
+import os
+import sys
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 from src.classification.prediction import predict
 from src.segmentation.segment import segment_food
 from src.segmentation.portion import estimation_portion
@@ -84,6 +91,14 @@ Confidence: {result['confidence']}
     return output
 
 
- 
-result = pipeline("/Users/sukesh/Desktop/NutriVision/dataset/test/Vada_pav/00000139_resized.png") # Run pipeline
-print(format_result(result)) # Print result
+
+
+def main():
+    sample_image = r"C:\Users\Sathvik S Rao\Desktop\Nutrivision\Dataset\test\Dhokla\00000004_resized.png"
+    image_path = sys.argv[1] if len(sys.argv) > 1 else sample_image
+    result = pipeline(image_path)
+    print(format_result(result))
+
+
+if __name__ == "__main__":
+    main()
